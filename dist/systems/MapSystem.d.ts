@@ -105,7 +105,15 @@ export declare class MapSystem {
      */
     private generatePointOnEdge;
     /**
-     * Add obstacles to increase path complexity based on wave number
+     * Add obstacles near the path to increase complexity based on wave number
+     */
+    private addObstaclesNearPath;
+    /**
+     * Check if a position is within a certain distance of any path tile
+     */
+    private isWithinDistanceOfPath;
+    /**
+     * Add obstacles to increase path complexity based on wave number (legacy method)
      */
     private addObstacles;
     /**

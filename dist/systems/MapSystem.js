@@ -53,10 +53,16 @@ export class MapSystem {
             // Convert to grid coordinates for pathfinding
             const spawnGrid = this.positionToGrid(spawnPoint);
             const goalGrid = this.positionToGrid(goalPoint);
-            // Add obstacles for path complexity based on wave number
-            this.addObstacles(tiles, spawnGrid, goalGrid, waveNumber);
-            // Generate path using A* algorithm
+            // Generate path using A* algorithm first (without obstacles)
             let pathGrid = this.findPath(spawnGrid, goalGrid, tiles);
+            if (!pathGrid || pathGrid.length === 0) {
+                console.log(`Failed to generate path (attempt ${attempts}), retrying...`);
+                continue;
+            }
+            // Add obstacles near the path for complexity based on wave number
+            this.addObstaclesNearPath(tiles, pathGrid, spawnGrid, goalGrid, waveNumber);
+            // Regenerate path with obstacles to ensure it's still valid
+            pathGrid = this.findPath(spawnGrid, goalGrid, tiles);
             if (!pathGrid || pathGrid.length === 0) {
                 // If no path found with obstacles, try without obstacles
                 this.clearObstacles(tiles);
@@ -505,7 +511,78 @@ export class MapSystem {
         }
     }
     /**
-     * Add obstacles to increase path complexity based on wave number
+     * Add obstacles near the path to increase complexity based on wave number
+     */
+    addObstaclesNearPath(tiles, pathGrid, spawnGrid, goalGrid, waveNumber) {
+        let obstacleCount;
+        if (waveNumber <= 3) {
+            // Waves 1-3: No obstacles for learning
+            obstacleCount = 0;
+        }
+        else if (waveNumber <= 6) {
+            // Waves 4-6: Light obstacles
+            obstacleCount = 2 + Math.floor(this.seededRandom() * 2); // 2-3 obstacles
+        }
+        else if (waveNumber <= 9) {
+            // Waves 7-9: Moderate obstacles
+            obstacleCount = 3 + Math.floor(this.seededRandom() * 3); // 3-5 obstacles
+        }
+        else {
+            // Waves 10+: Consistent moderate obstacle count
+            obstacleCount = 4 + Math.floor(this.seededRandom() * 4); // 4-7 obstacles
+        }
+        // Create a set of path positions for quick lookup
+        const pathPositions = new Set();
+        for (const pathPos of pathGrid) {
+            pathPositions.add(this.gridToString(pathPos));
+        }
+        for (let i = 0; i < obstacleCount; i++) {
+            const attempts = 30; // Increase attempts since we have more constraints
+            for (let attempt = 0; attempt < attempts; attempt++) {
+                const row = Math.floor(this.seededRandom() * this.GRID_HEIGHT);
+                const col = Math.floor(this.seededRandom() * this.GRID_WIDTH);
+                const candidatePos = { row, col };
+                // Don't place obstacles on spawn, goal, or path
+                if ((row === spawnGrid.row && col === spawnGrid.col) ||
+                    (row === goalGrid.row && col === goalGrid.col) ||
+                    pathPositions.has(this.gridToString(candidatePos))) {
+                    continue;
+                }
+                // Check if obstacle is within 2 tiles of the path
+                const isNearPath = this.isWithinDistanceOfPath(candidatePos, pathGrid, 2);
+                if (!isNearPath) {
+                    continue;
+                }
+                // Don't place obstacles too close to spawn or goal (minimum 2 tiles)
+                const distanceToSpawn = Math.abs(row - spawnGrid.row) + Math.abs(col - spawnGrid.col);
+                const distanceToGoal = Math.abs(row - goalGrid.row) + Math.abs(col - goalGrid.col);
+                if (distanceToSpawn < 2 || distanceToGoal < 2) {
+                    continue;
+                }
+                // Place obstacle
+                const tile = tiles[row]?.[col];
+                if (tile && tile.type === TileType.BUILDABLE) {
+                    tile.type = TileType.OBSTACLE;
+                    console.log(`Placed obstacle at (${row}, ${col}) near path`);
+                    break;
+                }
+            }
+        }
+    }
+    /**
+     * Check if a position is within a certain distance of any path tile
+     */
+    isWithinDistanceOfPath(position, pathGrid, maxDistance) {
+        for (const pathPos of pathGrid) {
+            const distance = Math.abs(position.row - pathPos.row) + Math.abs(position.col - pathPos.col);
+            if (distance <= maxDistance) {
+                return true;
+            }
+        }
+        return false;
+    }
+    /**
+     * Add obstacles to increase path complexity based on wave number (legacy method)
      */
     addObstacles(tiles, spawnGrid, goalGrid, waveNumber) {
         let obstacleCount;

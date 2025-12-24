@@ -610,7 +610,8 @@ function gameLoop() {
       const expiredProjectiles = projectileSystem.updateProjectiles(
         enemySystem.getAllEnemies(), 
         deltaTime, 
-        gameState
+        gameState,
+        currentMap // Pass current map for obstacle collision detection
       );
       
       // Handle projectile hits

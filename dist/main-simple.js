@@ -531,7 +531,8 @@ function gameLoop() {
                 projectileSystem.createProjectile(projectile);
             }
             // Update projectiles (movement and collision)
-            const expiredProjectiles = projectileSystem.updateProjectiles(enemySystem.getAllEnemies(), deltaTime, gameState);
+            const expiredProjectiles = projectileSystem.updateProjectiles(enemySystem.getAllEnemies(), deltaTime, gameState, currentMap // Pass current map for obstacle collision detection
+            );
             // Handle projectile hits
             for (const projectile of expiredProjectiles) {
                 const target = projectile.target;

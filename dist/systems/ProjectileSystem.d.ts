@@ -1,4 +1,4 @@
-import { Projectile, Enemy, GameState } from '../types/entities.js';
+import { Projectile, Enemy, GameState, Map as GameMap } from '../types/entities.js';
 import { Position } from '../types/core.js';
 export declare class ProjectileSystem {
     private projectiles;
@@ -12,9 +12,10 @@ export declare class ProjectileSystem {
      * @param enemies Array of current enemies
      * @param deltaTime Time elapsed since last update in seconds
      * @param gameState Current game state (for gold rewards)
+     * @param gameMap Current game map (for obstacle collision detection)
      * @returns Array of projectiles that hit targets or expired
      */
-    updateProjectiles(enemies: Enemy[], deltaTime: number, gameState: GameState): Projectile[];
+    updateProjectiles(enemies: Enemy[], deltaTime: number, gameState: GameState, gameMap?: GameMap): Projectile[];
     /**
      * Updates movement for a single projectile
      * @param projectile Projectile to update
@@ -28,6 +29,20 @@ export declare class ProjectileSystem {
      * @param gameState Current game state (for gold rewards)
      */
     private applyProjectileDamage;
+    /**
+     * Checks if a projectile collides with any obstacles on the map
+     * @param projectile Projectile to check
+     * @param gameMap Current game map
+     * @returns true if collision detected, false otherwise
+     */
+    private checkObstacleCollision;
+    /**
+     * Convert world position to grid coordinate
+     * @param position World position
+     * @param gameMap Current game map
+     * @returns Grid coordinate
+     */
+    private positionToGrid;
     /**
      * Checks collision between a projectile and an enemy
      * @param projectile Projectile to check

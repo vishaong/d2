@@ -1,3 +1,4 @@
+import { TileType } from '../types/core.js';
 export class ProjectileSystem {
     constructor() {
         this.projectiles = new Map();
@@ -14,15 +15,23 @@ export class ProjectileSystem {
      * @param enemies Array of current enemies
      * @param deltaTime Time elapsed since last update in seconds
      * @param gameState Current game state (for gold rewards)
+     * @param gameMap Current game map (for obstacle collision detection)
      * @returns Array of projectiles that hit targets or expired
      */
-    updateProjectiles(enemies, deltaTime, gameState) {
+    updateProjectiles(enemies, deltaTime, gameState, gameMap) {
         const expiredProjectiles = [];
         for (const projectile of this.projectiles.values()) {
             // Check if target enemy still exists
             const targetExists = enemies.some(enemy => enemy.id === projectile.target.id);
             if (!targetExists) {
                 // Target no longer exists, remove projectile
+                expiredProjectiles.push(projectile);
+                continue;
+            }
+            // Check for obstacle collision before moving
+            if (gameMap && this.checkObstacleCollision(projectile, gameMap)) {
+                // Projectile hit an obstacle, remove it
+                console.log(`Projectile ${projectile.id} hit obstacle and was destroyed`);
                 expiredProjectiles.push(projectile);
                 continue;
             }
@@ -78,6 +87,42 @@ export class ProjectileSystem {
         if (target.health <= 0) {
             gameState.gold += target.goldReward;
         }
+    }
+    /**
+     * Checks if a projectile collides with any obstacles on the map
+     * @param projectile Projectile to check
+     * @param gameMap Current game map
+     * @returns true if collision detected, false otherwise
+     */
+    checkObstacleCollision(projectile, gameMap) {
+        // Convert projectile position to grid coordinates
+        const gridPos = this.positionToGrid(projectile.position, gameMap);
+        // Check if the grid position is within bounds
+        if (gridPos.row < 0 || gridPos.row >= gameMap.height ||
+            gridPos.col < 0 || gridPos.col >= gameMap.width) {
+            return false; // Out of bounds, but not an obstacle collision
+        }
+        // Get the tile at the projectile's position
+        const tile = gameMap.tiles[gridPos.row]?.[gridPos.col];
+        // Check if the tile is an obstacle
+        return tile ? tile.type === TileType.OBSTACLE : false;
+    }
+    /**
+     * Convert world position to grid coordinate
+     * @param position World position
+     * @param gameMap Current game map
+     * @returns Grid coordinate
+     */
+    positionToGrid(position, gameMap) {
+        // Calculate tile size based on canvas dimensions (assuming standard canvas size)
+        const canvasWidth = 750; // Default canvas width
+        const canvasHeight = 500; // Default canvas height
+        const tileWidth = canvasWidth / gameMap.width;
+        const tileHeight = canvasHeight / gameMap.height;
+        return {
+            row: Math.floor(position.y / tileHeight),
+            col: Math.floor(position.x / tileWidth)
+        };
     }
     /**
      * Checks collision between a projectile and an enemy
