@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canvas Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            border: 2px solid #34495e;
+            background-color: #ecf0f1;
+            margin: 20px 0;
+        }
+        
+        #status {
+            background-color: #34495e;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Canvas Rendering Test</h1>
+    
+    <canvas id="gameCanvas" width="750" height="500"></canvas>
+    
+    <div id="status">Testing...</div>
+    
+    <script type="module">
+        const canvas = document.getElementById('gameCanvas');
+        const status = document.getElementById('status');
+        
+        if (!canvas) {
+            status.textContent = 'ERROR: Canvas not found';
+            status.style.color = 'red';
+        } else {
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                status.textContent = 'ERROR: Could not get 2D context';
+                status.style.color = 'red';
+            } else {
+                // Clear canvas with dark background
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw grid
+                ctx.strokeStyle = '#34495e';
+                ctx.lineWidth = 1;
+                
+                const tileWidth = canvas.width / 15;
+                const tileHeight = canvas.height / 10;
+                
+                // Vertical lines
+                for (let col = 0; col <= 15; col++) {
+                    const x = col * tileWidth;
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, canvas.height);
+                    ctx.stroke();
+                }
+                
+                // Horizontal lines
+                for (let row = 0; row <= 10; row++) {
+                    const y = row * tileHeight;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+                
+                // Draw some test tiles
+                ctx.fillStyle = '#3498db';
+                ctx.fillRect(0, 0, tileWidth, tileHeight);
+                
+                ctx.fillStyle = '#e74c3c';
+                ctx.fillRect(14 * tileWidth, 9 * tileHeight, tileWidth, tileHeight);
+                
+                // Draw text
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('S', tileWidth/2, tileHeight/2);
+                ctx.fillText('G', 14 * tileWidth + tileWidth/2, 9 * tileHeight + tileHeight/2);
+                
+                status.textContent = 'SUCCESS: Canvas rendering works! Grid with spawn (S) and goal (G) displayed.';
+                status.style.color = 'green';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Game Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            border: 2px solid #34495e;
+            background-color: #ecf0f1;
+            margin: 20px 0;
+        }
+        
+        #log {
+            background-color: #34495e;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px;
+            font-family: monospace;
+            white-space: pre-line;
+            max-width: 800px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Minimal Game Test</h1>
+    
+    <canvas id="gameCanvas" width="750" height="500"></canvas>
+    
+    <div id="log">Starting test...</div>
+    
+    <script type="module">
+        const log = document.getElementById('log');
+        
+        function addLog(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            log.textContent += `[${timestamp}] ${message}\n`;
+            log.scrollTop = log.scrollHeight;
+            console.log(message);
+        }
+        
+        try {
+            addLog('1. Testing canvas access...');
+            const canvas = document.getElementById('gameCanvas');
+            if (!canvas) throw new Error('Canvas not found');
+            addLog('✓ Canvas found');
+            
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Could not get 2D context');
+            addLog('✓ Canvas context obtained');
+            
+            addLog('2. Testing basic rendering...');
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            addLog('✓ Canvas cleared');
+            
+            addLog('3. Loading MapSystem...');
+            const { MapSystem } = await import('./dist/systems/MapSystem.js');
+            const mapSystem = new MapSystem();
+            addLog('✓ MapSystem loaded');
+            
+            addLog('4. Generating map...');
+            mapSystem.generateMap();
+            const map = mapSystem.getMap();
+            if (!map) throw new Error('Map generation failed');
+            addLog(`✓ Map generated: ${map.width}x${map.height}`);
+            addLog(`  Spawn: (${map.spawnPoint.x}, ${map.spawnPoint.y})`);
+            addLog(`  Goal: (${map.goalPoint.x}, ${map.goalPoint.y})`);
+            addLog(`  Path length: ${map.path.length}`);
+            
+            addLog('5. Loading Renderer...');
+            const { Renderer } = await import('./dist/systems/Renderer.js');
+            const renderer = new Renderer(canvas);
+            addLog('✓ Renderer loaded');
+            
+            addLog('6. Loading InputManager...');
+            const { InputManager } = await import('./dist/systems/InputManager.js');
+            const inputManager = new InputManager(canvas);
+            addLog('✓ InputManager loaded');
+            
+            addLog('7. Testing rendering...');
+            renderer.clear('#2c3e50');
+            addLog('✓ Renderer clear works');
+            
+            const tileSize = inputManager.getTileSize();
+            const gridSize = inputManager.getGridSize();
+            addLog(`Tile size: ${tileSize.width}x${tileSize.height}`);
+            addLog(`Grid size: ${gridSize.width}x${gridSize.height}`);
+            
+            addLog('8. Drawing grid...');
+            renderer.drawGrid(gridSize.width, gridSize.height, tileSize.width, tileSize.height, {
+                strokeStyle: '#34495e',
+                lineWidth: 1
+            });
+            addLog('✓ Grid drawn');
+            
+            addLog('9. Drawing map tiles...');
+            let tilesDrawn = 0;
+            for (let row = 0; row < map.height; row++) {
+                for (let col = 0; col < map.width; col++) {
+                    const tile = map.tiles[row]?.[col];
+                    if (tile) {
+                        let tileColor = '#ecf0f1';
+                        switch (tile.type) {
+                            case 'path': tileColor = '#95a5a6'; break;
+                            case 'spawn': tileColor = '#3498db'; break;
+                            case 'goal': tileColor = '#e74c3c'; break;
+                        }
+                        
+                        renderer.drawTile(
+                            { row, col },
+                            tileSize.width,
+                            tileSize.height,
+                            { 
+                                fillStyle: tileColor,
+                                strokeStyle: '#bdc3c7',
+                                lineWidth: 1
+                            }
+                        );
+                        tilesDrawn++;
+                    }
+                }
+            }
+            addLog(`✓ ${tilesDrawn} tiles drawn`);
+            
+            addLog('10. Drawing spawn and goal markers...');
+            // Convert grid coordinates to pixel coordinates
+            const spawnGridX = Math.floor(map.spawnPoint.x / tileSize.width);
+            const spawnGridY = Math.floor(map.spawnPoint.y / tileSize.height);
+            const goalGridX = Math.floor(map.goalPoint.x / tileSize.width);
+            const goalGridY = Math.floor(map.goalPoint.y / tileSize.height);
+            
+            renderer.drawText('S', 
+                spawnGridX * tileSize.width + tileSize.width / 2,
+                spawnGridY * tileSize.height + tileSize.height / 2,
+                {
+                    fillStyle: '#ffffff',
+                    font: 'bold 16px Arial',
+                    textAlign: 'center',
+                    textBaseline: 'middle'
+                }
+            );
+            
+            renderer.drawText('G', 
+                goalGridX * tileSize.width + tileSize.width / 2,
+                goalGridY * tileSize.height + tileSize.height / 2,
+                {
+                    fillStyle: '#ffffff',
+                    font: 'bold 16px Arial',
+                    textAlign: 'center',
+                    textBaseline: 'middle'
+                }
+            );
+            addLog('✓ Spawn and Goal markers drawn');
+            
+            addLog('11. Drawing title...');
+            renderer.drawText('Minimal Game Test - SUCCESS!', canvas.width / 2, 30, {
+                fillStyle: '#ecf0f1',
+                font: '24px Arial',
+                textAlign: 'center'
+            });
+            addLog('✓ Title drawn');
+            
+            addLog('🎉 ALL TESTS PASSED! The game rendering system is working correctly.');
+            addLog('If you can see the grid, tiles, and S/G markers, the problem is elsewhere.');
+            
+        } catch (error) {
+            addLog('❌ ERROR: ' + error.message);
+            addLog('Stack: ' + error.stack);
+            
+            // Try to draw error on canvas
+            try {
+                const canvas = document.getElementById('gameCanvas');
+                const ctx = canvas?.getContext('2d');
+                if (ctx) {
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.font = '16px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('ERROR: ' + error.message, canvas.width / 2, canvas.height / 2);
+                }
+            } catch (e) {
+                addLog('Could not draw error on canvas: ' + e.message);
+            }
+        }
+    </script>
+</body>
+</html>

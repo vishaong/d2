@@ -1,0 +1,30 @@
+{
+  "name": "tower-defense-game",
+  "version": "1.0.0",
+  "description": "A web-based tower defense game built with TypeScript and HTML5 Canvas",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "dev": "tsc --watch",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "serve": "python -m http.server 8000",
+    "clean": "rimraf dist"
+  },
+  "keywords": [
+    "game",
+    "tower-defense",
+    "typescript",
+    "canvas"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "fast-check": "^3.23.2",
+    "jsdom": "^27.3.0",
+    "rimraf": "^5.0.10",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.1"
+  }
+}

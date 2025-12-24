@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tower Defense Game - Debug</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            border: 2px solid #34495e;
+            background-color: #ecf0f1;
+            margin: 20px 0;
+        }
+        
+        #debug-panel {
+            background-color: #34495e;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px;
+            font-family: monospace;
+            white-space: pre-line;
+            max-width: 800px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .error { color: #e74c3c; }
+        .success { color: #27ae60; }
+        .warning { color: #f39c12; }
+        .info { color: #3498db; }
+    </style>
+</head>
+<body>
+    <h1>Tower Defense Game - Debug Mode</h1>
+    
+    <canvas id="gameCanvas" width="750" height="500"></canvas>
+    
+    <div id="debug-panel">Initializing debug mode...</div>
+    
+    <script type="module">
+        const debugPanel = document.getElementById('debug-panel');
+        let logCount = 0;
+        
+        function debugLog(message, type = 'info') {
+            logCount++;
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${logCount}: ${message}`;
+            console.log(logEntry);
+            
+            const span = document.createElement('span');
+            span.className = type;
+            span.textContent = logEntry + '\n';
+            debugPanel.appendChild(span);
+            debugPanel.scrollTop = debugPanel.scrollHeight;
+        }
+        
+        // Override console methods to capture all logs
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        console.log = (...args) => {
+            originalLog(...args);
+            debugLog(args.join(' '), 'info');
+        };
+        
+        console.error = (...args) => {
+            originalError(...args);
+            debugLog('ERROR: ' + args.join(' '), 'error');
+        };
+        
+        console.warn = (...args) => {
+            originalWarn(...args);
+            debugLog('WARNING: ' + args.join(' '), 'warning');
+        };
+        
+        debugLog('Debug mode started', 'success');
+        
+        try {
+            // Test basic canvas functionality first
+            debugLog('Testing basic canvas functionality...');
+            const canvas = document.getElementById('gameCanvas');
+            if (!canvas) {
+                throw new Error('Canvas not found');
+            }
+            debugLog('✓ Canvas element found: ' + canvas.width + 'x' + canvas.height, 'success');
+            
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                throw new Error('Could not get 2D context');
+            }
+            debugLog('✓ Canvas 2D context obtained', 'success');
+            
+            // Test basic drawing
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            debugLog('✓ Basic canvas clearing works', 'success');
+            
+            // Now try to load the actual game
+            debugLog('Loading game modules...', 'info');
+            
+            // Import game modules
+            const { GameStatus, TowerType } = await import('./dist/types/index.js');
+            debugLog('✓ Types module loaded', 'success');
+            
+            const { GameEngine } = await import('./dist/systems/GameEngine.js');
+            debugLog('✓ GameEngine module loaded', 'success');
+            
+            const { InputManager } = await import('./dist/systems/InputManager.js');
+            debugLog('✓ InputManager module loaded', 'success');
+            
+            const { Renderer } = await import('./dist/systems/Renderer.js');
+            debugLog('✓ Renderer module loaded', 'success');
+            
+            const { MapSystem } = await import('./dist/systems/MapSystem.js');
+            debugLog('✓ MapSystem module loaded', 'success');
+            
+            const { TowerSystem } = await import('./dist/systems/TowerSystem.js');
+            debugLog('✓ TowerSystem module loaded', 'success');
+            
+            const { ResourceManager } = await import('./dist/systems/ResourceManager.js');
+            debugLog('✓ ResourceManager module loaded', 'success');
+            
+            // Initialize systems
+            debugLog('Initializing game systems...', 'info');
+            
+            const mapSystem = new MapSystem();
+            debugLog('✓ MapSystem created', 'success');
+            
+            const towerSystem = new TowerSystem();
+            debugLog('✓ TowerSystem created', 'success');
+            
+            const resourceManager = new ResourceManager();
+            debugLog('✓ ResourceManager created', 'success');
+            
+            const gameEngine = new GameEngine(canvas, mapSystem, towerSystem, resourceManager);
+            debugLog('✓ GameEngine created', 'success');
+            
+            const inputManager = new InputManager(canvas);
+            debugLog('✓ InputManager created', 'success');
+            
+            const renderer = new Renderer(canvas);
+            debugLog('✓ Renderer created', 'success');
+            
+            // Generate map
+            debugLog('Generating map...', 'info');
+            mapSystem.generateMap();
+            const map = mapSystem.getMap();
+            if (map) {
+                debugLog(`✓ Map generated: ${map.width}x${map.height}`, 'success');
+                debugLog(`  Spawn: (${map.spawnPoint.x}, ${map.spawnPoint.y})`, 'info');
+                debugLog(`  Goal: (${map.goalPoint.x}, ${map.goalPoint.y})`, 'info');
+                debugLog(`  Path length: ${map.path.length}`, 'info');
+            } else {
+                debugLog('✗ Map generation failed', 'error');
+            }
+            
+            // Test rendering
+            debugLog('Testing rendering...', 'info');
+            
+            const tileSize = inputManager.getTileSize();
+            const gridSize = inputManager.getGridSize();
+            debugLog(`Tile size: ${tileSize.width}x${tileSize.height}`, 'info');
+            debugLog(`Grid size: ${gridSize.width}x${gridSize.height}`, 'info');
+            
+            // Clear and render
+            renderer.clear('#2c3e50');
+            debugLog('✓ Renderer clear works', 'success');
+            
+            // Draw grid
+            renderer.drawGrid(gridSize.width, gridSize.height, tileSize.width, tileSize.height, {
+                strokeStyle: '#34495e',
+                lineWidth: 1
+            });
+            debugLog('✓ Grid drawn', 'success');
+            
+            // Draw map tiles
+            if (map) {
+                let tilesDrawn = 0;
+                for (let row = 0; row < map.height; row++) {
+                    for (let col = 0; col < map.width; col++) {
+                        const tile = map.tiles[row]?.[col];
+                        if (tile) {
+                            let tileColor = '#ecf0f1';
+                            switch (tile.type) {
+                                case 'path': tileColor = '#95a5a6'; break;
+                                case 'spawn': tileColor = '#3498db'; break;
+                                case 'goal': tileColor = '#e74c3c'; break;
+                            }
+                            
+                            renderer.drawTile(
+                                { row, col },
+                                tileSize.width,
+                                tileSize.height,
+                                { 
+                                    fillStyle: tileColor,
+                                    strokeStyle: '#bdc3c7',
+                                    lineWidth: 1
+                                }
+                            );
+                            tilesDrawn++;
+                        }
+                    }
+                }
+                debugLog(`✓ ${tilesDrawn} tiles drawn`, 'success');
+                
+                // Draw spawn and goal markers
+                renderer.drawText('S', 
+                    map.spawnPoint.x + tileSize.width / 2,
+                    map.spawnPoint.y + tileSize.height / 2,
+                    {
+                        fillStyle: '#ffffff',
+                        font: 'bold 16px Arial',
+                        textAlign: 'center',
+                        textBaseline: 'middle'
+                    }
+                );
+                
+                renderer.drawText('G', 
+                    map.goalPoint.x + tileSize.width / 2,
+                    map.goalPoint.y + tileSize.height / 2,
+                    {
+                        fillStyle: '#ffffff',
+                        font: 'bold 16px Arial',
+                        textAlign: 'center',
+                        textBaseline: 'middle'
+                    }
+                );
+                debugLog('✓ Spawn and Goal markers drawn', 'success');
+            }
+            
+            // Draw title
+            renderer.drawText('Tower Defense Game - Debug Mode', canvas.width / 2, 30, {
+                fillStyle: '#ecf0f1',
+                font: '24px Arial',
+                textAlign: 'center'
+            });
+            debugLog('✓ Title drawn', 'success');
+            
+            debugLog('🎉 All systems working! Game should be rendering correctly.', 'success');
+            
+        } catch (error) {
+            debugLog('💥 CRITICAL ERROR: ' + error.message, 'error');
+            debugLog('Stack trace: ' + error.stack, 'error');
+            
+            // Try to draw error on canvas
+            try {
+                const canvas = document.getElementById('gameCanvas');
+                const ctx = canvas?.getContext('2d');
+                if (ctx) {
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.font = '16px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('ERROR: ' + error.message, canvas.width / 2, canvas.height / 2);
+                }
+            } catch (e) {
+                debugLog('Could not draw error on canvas: ' + e.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
