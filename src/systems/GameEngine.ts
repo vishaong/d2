@@ -250,10 +250,10 @@ export class GameEngine {
     this.waveSystem.update(deltaTime, currentTime / 1000, currentMap, this.gameState);
 
     // Update enemy movement and check for goal reaches
-    const enemiesReachedGoal = this.enemySystem.updateEnemies(currentMap, deltaTime, this.gameState);
+    const enemiesReachedGoal = this.enemySystem.updateEnemies(currentMap, deltaTime);
     
     // Handle enemies that reached the goal (reduce lives)
-    for (const enemy of enemiesReachedGoal) {
+    for (const _enemy of enemiesReachedGoal) {
       this.resourceManager.loseLife();
     }
 
@@ -268,24 +268,22 @@ export class GameEngine {
     // Update projectiles (movement and collision detection)
     const expiredProjectiles = this.projectileSystem.updateProjectiles(
       this.enemySystem.getAllEnemies(), 
-      deltaTime, 
-      this.gameState
+      deltaTime,
+      currentMap
     );
 
-    // Handle projectile hits - remove dead enemies and award gold
+    // Handle projectile hits - award gold for kills
     for (const projectile of expiredProjectiles) {
-      const target = projectile.target;
-      if (target.health <= 0) {
-        // Enemy was killed by projectile, remove from enemy system and award gold
-        const goldReward = this.enemySystem.defeatEnemy(target.id, this.gameState);
-        this.resourceManager.addGold(goldReward);
+      if (projectile.target.health <= 0) {
+        const gold = this.enemySystem.defeatEnemy(projectile.target.id);
+        this.resourceManager.addGold(gold);
       }
     }
 
-    // Clean up any remaining dead enemies (safety check)
-    const goldFromCleanup = this.enemySystem.cleanupDeadEnemies(this.gameState);
-    if (goldFromCleanup > 0) {
-      this.resourceManager.addGold(goldFromCleanup);
+    // Clean up any remaining dead enemies
+    const { totalGold } = this.enemySystem.cleanupDeadEnemies();
+    if (totalGold > 0) {
+      this.resourceManager.addGold(totalGold);
     }
 
     // Sync game state with resource manager

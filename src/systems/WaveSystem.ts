@@ -229,16 +229,10 @@ export class WaveSystem {
    * @returns Generated wave configuration
    */
   private generateDynamicWave(waveNumber: number): WaveConfig {
-    // Progressive difficulty scaling
-    const waveGroup = Math.floor((waveNumber - 1) / 5); // Every 5 waves increases difficulty tier
-    const waveInGroup = ((waveNumber - 1) % 5) + 1; // Position within current difficulty tier
-    
-    // Base enemy count grows with wave number
+    const waveGroup = Math.floor((waveNumber - 1) / 5);
+    const spawnRateMultiplier = 1 + (waveGroup * 0.2);
     const baseEnemyCount = 8 + Math.floor(waveNumber * 1.5);
-    
-    // Difficulty progression factors
-    const difficultyMultiplier = 1 + (waveGroup * 0.3); // 30% increase per tier
-    const spawnRateMultiplier = 1 + (waveGroup * 0.2); // 20% faster spawning per tier
+    const difficultyMultiplier = 1 + (waveGroup * 0.3);
     
     // Calculate enemy distribution with progressive introduction of stronger types
     let scoutRatio = 0.5; // Start with 50% scouts

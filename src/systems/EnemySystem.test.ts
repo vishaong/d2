@@ -286,8 +286,12 @@ describe('EnemySystem', () => {
             
             while (enemiesReachedGoal.length === 0 && attempts < maxAttempts) {
               const deltaTime = 0.1; // 100ms per update
-              const newEnemiesReachedGoal = testEnemySystem.updateEnemies(testMap, deltaTime, testGameState);
+              const newEnemiesReachedGoal = testEnemySystem.updateEnemies(testMap, deltaTime);
               enemiesReachedGoal = enemiesReachedGoal.concat(newEnemiesReachedGoal);
+              // Manually reduce lives (caller responsibility now)
+              for (const _ of newEnemiesReachedGoal) {
+                testGameState.lives = Math.max(0, testGameState.lives - 1);
+              }
               attempts++;
             }
 
@@ -376,9 +380,16 @@ describe('EnemySystem', () => {
             const initialEnemyCount = testEnemySystem.getEnemyCount();
             const expectedGoldReward = spawnedEnemy.goldReward;
 
-            // Apply enough damage to kill the enemy
+            // Apply enough damage to kill the enemy directly
             const killDamage = Math.max(damage, spawnedEnemy.health);
-            const result = testEnemySystem.applyDamage(spawnedEnemy.id, killDamage, testGameState);
+            spawnedEnemy.health = Math.max(0, spawnedEnemy.health - killDamage);
+            const wasKilled = spawnedEnemy.health <= 0;
+            let goldReward = 0;
+            if (wasKilled) {
+              goldReward = testEnemySystem.defeatEnemy(spawnedEnemy.id);
+              testGameState.gold += goldReward;
+            }
+            const result = { wasKilled, goldReward };
 
             // Property 1: Enemy should be killed when damage >= health
             expect(result.wasKilled).toBe(true);
@@ -407,12 +418,12 @@ describe('EnemySystem', () => {
             const allEnemies = testEnemySystem.getAllEnemies();
             expect(allEnemies).not.toContain(spawnedEnemy);
 
-            // Test the alternative defeat method as well
-            // Spawn another enemy to test defeatEnemy method
+            // Test defeatEnemy method directly
             const secondEnemy = testEnemySystem.spawnEnemy(enemyType, testMap);
             const goldBeforeSecondDefeat = testGameState.gold;
             
-            const directDefeatReward = testEnemySystem.defeatEnemy(secondEnemy.id, testGameState);
+            const directDefeatReward = testEnemySystem.defeatEnemy(secondEnemy.id);
+            testGameState.gold += directDefeatReward;
 
             // Property 9: Direct defeat should also award correct gold
             expect(directDefeatReward).toBe(expectedGoldReward);

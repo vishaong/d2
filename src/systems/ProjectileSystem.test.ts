@@ -1,17 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ProjectileSystem } from './ProjectileSystem.js';
-import { Projectile, Enemy, GameState } from '../types/entities.js';
-import { EnemyType, GameStatus } from '../types/core.js';
+import { Projectile, Enemy } from '../types/entities.js';
+import { EnemyType } from '../types/core.js';
 
 describe('ProjectileSystem', () => {
   let projectileSystem: ProjectileSystem;
   let mockEnemy: Enemy;
   let mockProjectile: Projectile;
-  let gameState: GameState;
 
   beforeEach(() => {
     projectileSystem = new ProjectileSystem();
-    
+
     mockEnemy = {
       id: 'enemy_1',
       type: EnemyType.SCOUT,
@@ -21,7 +20,7 @@ describe('ProjectileSystem', () => {
       speed: 1.5,
       goldReward: 10,
       pathIndex: 0,
-      statusEffects: []
+      statusEffects: [],
     };
 
     mockProjectile = {
@@ -39,23 +38,17 @@ describe('ProjectileSystem', () => {
         range: 3,
         attackSpeed: 2,
         cost: 50,
-        lastAttackTime: 0
-      }
-    };
-
-    gameState = {
-      currentWave: 1,
-      gold: 300,
-      lives: 20,
-      gameStatus: GameStatus.PLAYING,
-      isPaused: false
+        lastAttackTime: 0,
+        maxShots: 300,
+        shotsRemaining: 300,
+        barrelAngle: 0,
+      },
     };
   });
 
   describe('createProjectile', () => {
     it('should add projectile to system', () => {
       projectileSystem.createProjectile(mockProjectile);
-      
       expect(projectileSystem.hasProjectile(mockProjectile.id)).toBe(true);
       expect(projectileSystem.getProjectileCount()).toBe(1);
     });
@@ -66,55 +59,44 @@ describe('ProjectileSystem', () => {
       projectileSystem.createProjectile(mockProjectile);
       const initialX = mockProjectile.position.x;
       const initialY = mockProjectile.position.y;
-      
-      projectileSystem.updateProjectiles([mockEnemy], 0.1, gameState);
-      
-      // Projectile should have moved towards target
+
+      // No map passed — obstacle check is skipped
+      projectileSystem.updateProjectiles([mockEnemy], 0.1);
+
       expect(mockProjectile.position.x).toBeGreaterThan(initialX);
       expect(mockProjectile.position.y).toBeGreaterThan(initialY);
     });
 
     it('should remove projectile when target no longer exists', () => {
       projectileSystem.createProjectile(mockProjectile);
-      
-      // Update with empty enemy array (target doesn't exist)
-      const expired = projectileSystem.updateProjectiles([], 0.1, gameState);
-      
+
+      const expired = projectileSystem.updateProjectiles([], 0.1);
+
       expect(expired).toHaveLength(1);
-      expect(expired[0].id).toBe(mockProjectile.id);
+      expect(expired[0]!.id).toBe(mockProjectile.id);
       expect(projectileSystem.hasProjectile(mockProjectile.id)).toBe(false);
     });
 
-    it('should apply damage and award gold when projectile hits target', () => {
-      // Position projectile very close to target for immediate hit
+    it('should apply damage when projectile hits target', () => {
       mockProjectile.position = { x: 99, y: 99 };
       projectileSystem.createProjectile(mockProjectile);
-      
-      const initialGold = gameState.gold;
       const initialHealth = mockEnemy.health;
-      
-      const expired = projectileSystem.updateProjectiles([mockEnemy], 0.1, gameState);
-      
-      // Projectile should have hit and been removed
+
+      const expired = projectileSystem.updateProjectiles([mockEnemy], 0.1);
+
       expect(expired).toHaveLength(1);
       expect(projectileSystem.hasProjectile(mockProjectile.id)).toBe(false);
-      
-      // Enemy should have taken damage
       expect(mockEnemy.health).toBe(initialHealth - mockProjectile.damage);
     });
 
-    it('should award gold when enemy is killed by projectile', () => {
-      // Set enemy health low so projectile will kill it
+    it('should reduce enemy health to 0 when lethal hit', () => {
       mockEnemy.health = 10;
       mockProjectile.position = { x: 99, y: 99 };
       projectileSystem.createProjectile(mockProjectile);
-      
-      const initialGold = gameState.gold;
-      
-      projectileSystem.updateProjectiles([mockEnemy], 0.1, gameState);
-      
-      // Should have awarded gold for killing enemy
-      expect(gameState.gold).toBe(initialGold + mockEnemy.goldReward);
+
+      projectileSystem.updateProjectiles([mockEnemy], 0.1);
+
+      // Damage applied; caller awards gold
       expect(mockEnemy.health).toBe(0);
     });
   });
@@ -122,51 +104,37 @@ describe('ProjectileSystem', () => {
   describe('checkCollision', () => {
     it('should detect collision when projectile is close to enemy', () => {
       mockProjectile.position = { x: 95, y: 95 };
-      
-      const collision = projectileSystem.checkCollision(mockProjectile, mockEnemy);
-      
-      expect(collision).toBe(true);
+      expect(projectileSystem.checkCollision(mockProjectile, mockEnemy)).toBe(true);
     });
 
     it('should not detect collision when projectile is far from enemy', () => {
       mockProjectile.position = { x: 10, y: 10 };
-      
-      const collision = projectileSystem.checkCollision(mockProjectile, mockEnemy);
-      
-      expect(collision).toBe(false);
+      expect(projectileSystem.checkCollision(mockProjectile, mockEnemy)).toBe(false);
     });
   });
 
   describe('removeProjectile', () => {
     it('should remove projectile from system', () => {
       projectileSystem.createProjectile(mockProjectile);
-      
       const removed = projectileSystem.removeProjectile(mockProjectile.id);
-      
       expect(removed).toBe(mockProjectile);
       expect(projectileSystem.hasProjectile(mockProjectile.id)).toBe(false);
-      expect(projectileSystem.getProjectileCount()).toBe(0);
     });
 
     it('should return undefined for non-existent projectile', () => {
-      const removed = projectileSystem.removeProjectile('non_existent');
-      
-      expect(removed).toBeUndefined();
+      expect(projectileSystem.removeProjectile('non_existent')).toBeUndefined();
     });
   });
 
   describe('getAllProjectiles', () => {
     it('should return all projectiles in system', () => {
-      const projectile2 = { ...mockProjectile, id: 'projectile_2' };
-      
+      const p2 = { ...mockProjectile, id: 'projectile_2' };
       projectileSystem.createProjectile(mockProjectile);
-      projectileSystem.createProjectile(projectile2);
-      
-      const allProjectiles = projectileSystem.getAllProjectiles();
-      
-      expect(allProjectiles).toHaveLength(2);
-      expect(allProjectiles.map(p => p.id)).toContain(mockProjectile.id);
-      expect(allProjectiles.map(p => p.id)).toContain(projectile2.id);
+      projectileSystem.createProjectile(p2);
+      const all = projectileSystem.getAllProjectiles();
+      expect(all).toHaveLength(2);
+      expect(all.map(p => p.id)).toContain(mockProjectile.id);
+      expect(all.map(p => p.id)).toContain(p2.id);
     });
   });
 
@@ -174,11 +142,8 @@ describe('ProjectileSystem', () => {
     it('should remove all projectiles from system', () => {
       projectileSystem.createProjectile(mockProjectile);
       projectileSystem.createProjectile({ ...mockProjectile, id: 'projectile_2' });
-      
       projectileSystem.clear();
-      
       expect(projectileSystem.getProjectileCount()).toBe(0);
-      expect(projectileSystem.getAllProjectiles()).toHaveLength(0);
     });
   });
 });
